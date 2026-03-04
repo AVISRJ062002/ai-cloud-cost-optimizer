@@ -115,9 +115,7 @@ CloudWatch Metrics
 
 ## Interactive Architecture Demo
 
-View the animated workflow here:
-
-https://yourname.github.io/repository-name/
+View the animated workflow here:  https://avisrj062002.github.io/ai-cloud-cost-optimizer/architecture_animated.html
 
 ---
 
