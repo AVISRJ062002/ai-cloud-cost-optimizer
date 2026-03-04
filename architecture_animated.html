@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autonomous FinOps AI Cloud Optimization Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #030810;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+    width: 100vw; height: 100vh;
+  }
+
+  canvas { display: block; position: absolute; top: 0; left: 0; }
+
+  #ui {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  #title {
+    position: absolute;
+    top: 18px; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    font-weight: 900;
+    color: #FF9900;
+    text-align: center;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px #FF990088, 0 0 40px #FF990044;
+    white-space: nowrap;
+  }
+
+  #status-panel {
+    position: absolute;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10,20,40,0.92);
+    border: 1px solid #FF990055;
+    border-radius: 12px;
+    padding: 12px 28px;
+    text-align: center;
+    min-width: 420px;
+    backdrop-filter: blur(10px);
+  }
+
+  #status-label {
+    font-size: 10px;
+    color: #5577aa;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  #status-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    color: #FF9900;
+    text-shadow: 0 0 10px #FF990066;
+    transition: all 0.4s ease;
+  }
+
+  #controls {
+    position: absolute;
+    bottom: 24px; right: 24px;
+    display: flex;
+    gap: 10px;
+    pointer-events: all;
+  }
+
+  .btn {
+    background: rgba(10,20,40,0.9);
+    border: 1px solid #FF990066;
+    color: #FF9900;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .btn:hover {
+    background: #FF990022;
+    border-color: #FF9900;
+    box-shadow: 0 0 12px #FF990055;
+  }
+
+  #speed-indicator {
+    position: absolute;
+    bottom: 24px; left: 24px;
+    font-size: 10px;
+    color: #3355aa;
+    letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="title">⬡ AUTONOMOUS FINOPS AI CLOUD OPTIMIZATION ARCHITECTURE ⬡</div>
+  <div id="status-panel">
+    <div id="status-label">ACTIVE FLOW</div>
+    <div id="status-text">Initializing System...</div>
+  </div>
+  <div id="controls">
+    <button class="btn" onclick="togglePause()">⏸ PAUSE</button>
+    <button class="btn" onclick="resetAnim()">↺ RESTART</button>
+  </div>
+  <div id="speed-indicator">LIVE SIMULATION</div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const W = canvas.width, H = canvas.height;
+
+// ─── Node Definitions ───────────────────────────────────────────────
+const cx = W / 2;
+
+const nodes = {
+  cloudwatch: { x: cx,       y: 90,   label: 'CloudWatch',   sub: 'Metrics Source',          color: '#FF9900', icon: 'cw'  },
+  lambda_ai:  { x: cx,       y: 220,  label: 'Lambda',       sub: 'AI Analysis Engine',       color: '#FF9900', icon: 'fn'  },
+  s3:         { x: cx-320,   y: 380,  label: 'Amazon S3',    sub: 'Optimization Reports',     color: '#3b9eff', icon: 's3'  },
+  dynamo:     { x: cx,       y: 380,  label: 'DynamoDB',     sub: 'Weekly History',           color: '#00d4aa', icon: 'db'  },
+  sns:        { x: cx+320,   y: 380,  label: 'Amazon SNS',   sub: 'Email Notification',       color: '#FF9900', icon: 'sns' },
+  apigw:      { x: cx+320,   y: 530,  label: 'API Gateway',  sub: 'Secure Approval UI',       color: '#c084fc', icon: 'api' },
+  lambda_ex:  { x: cx+320,   y: 660,  label: 'Lambda',       sub: 'Execute Lifecycle Action', color: '#fbbf24', icon: 'fn'  },
+  ec2:        { x: cx+320,   y: 780,  label: 'Amazon EC2',   sub: 'Start / Stop / Terminate', color: '#f97316', icon: 'ec2' },
+};
+
+// ─── Connections ─────────────────────────────────────────────────────
+const connections = [
+  { from:'cloudwatch', to:'lambda_ai', label:'CPU Metrics',           color:'#FF9900' },
+  { from:'lambda_ai',  to:'s3',        label:'Save Report',           color:'#3b9eff' },
+  { from:'lambda_ai',  to:'dynamo',    label:'Store Weekly Data',      color:'#00d4aa' },
+  { from:'lambda_ai',  to:'sns',       label:'Optimization Alert',     color:'#FF9900' },
+  { from:'sns',        to:'apigw',     label:'Email Notification',     color:'#c084fc' },
+  { from:'apigw',      to:'lambda_ex', label:'Execute Action',         color:'#c084fc' },
+  { from:'lambda_ex',  to:'ec2',       label:'Start / Stop / Terminate', color:'#f97316' },
+];
+
+const flowMessages = [
+  'CloudWatch collecting CPU & memory metrics...',
+  'Lambda AI Engine analyzing cost anomalies...',
+  'Saving optimization report to S3 bucket...',
+  'Writing usage history to DynamoDB...',
+  'Sending optimization alert via SNS...',
+  'API Gateway receiving approval request...',
+  'Lambda executing lifecycle action on EC2...',
+  'EC2 instance state changed — optimization complete ✓',
+];
+
+// ─── Particles ───────────────────────────────────────────────────────
+class Particle {
+  constructor(conn, delay = 0) {
+    this.conn = conn;
+    this.t = -delay;
+    this.speed = 0.0018 + Math.random() * 0.001;
+    this.size = 3 + Math.random() * 2;
+    this.alpha = 0;
+    this.trail = [];
+    this.active = false;
+  }
+
+  update() {
+    if (this.t < 0) { this.t += this.speed; return; }
+    if (this.t > 1) { this.t = -Math.random() * 0.5; this.trail = []; return; }
+    this.t += this.speed;
+    this.active = true;
+
+    const from = nodes[this.conn.from];
+    const to   = nodes[this.conn.to];
+    const mx = (from.x + to.x) / 2 + (to.y - from.y) * 0.15;
+    const my = (from.y + to.y) / 2 - Math.abs(to.x - from.x) * 0.1;
+
+    const t = this.t;
+    const x = (1-t)*(1-t)*from.x + 2*(1-t)*t*mx + t*t*to.x;
+    const y = (1-t)*(1-t)*from.y + 2*(1-t)*t*my + t*t*to.y;
+
+    this.trail.push({ x, y });
+    if (this.trail.length > 18) this.trail.shift();
+    this.x = x; this.y = y;
+  }
+
+  draw(ctx) {
+    if (!this.active || this.t <= 0) return;
+    const col = this.conn.color;
+
+    // Trail
+    for (let i = 0; i < this.trail.length - 1; i++) {
+      const a = (i / this.trail.length) * 0.6;
+      ctx.beginPath();
+      ctx.strokeStyle = col + Math.floor(a * 255).toString(16).padStart(2,'0');
+      ctx.lineWidth = this.size * (i / this.trail.length) * 0.8;
+      ctx.moveTo(this.trail[i].x, this.trail[i].y);
+      ctx.lineTo(this.trail[i+1].x, this.trail[i+1].y);
+      ctx.stroke();
+    }
+
+    // Head glow
+    const grad = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 3);
+    grad.addColorStop(0, col + 'ff');
+    grad.addColorStop(0.4, col + '88');
+    grad.addColorStop(1, col + '00');
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size * 3, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Core
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  }
+}
+
+// ─── Create particles ─────────────────────────────────────────────────
+let particles = [];
+connections.forEach(conn => {
+  for (let i = 0; i < 4; i++) {
+    particles.push(new Particle(conn, i * 0.25));
+  }
+});
+
+// ─── Draw node card ───────────────────────────────────────────────────
+function drawNode(n, pulse, highlight) {
+  const w = 140, h = 70, r = 14;
+  const x = n.x - w/2, y = n.y - h/2;
+  const col = n.color;
+  const alpha = highlight ? 1 : 0.75;
+
+  ctx.save();
+
+  // Glow ring when highlighted
+  if (highlight) {
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 30 + pulse * 15;
+  }
+
+  // Card background
+  const bg = ctx.createLinearGradient(x, y, x+w, y+h);
+  bg.addColorStop(0, '#0d1b33');
+  bg.addColorStop(1, '#07101e');
+  ctx.beginPath();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  // Border
+  ctx.beginPath();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.strokeStyle = col + (highlight ? 'ff' : '88');
+  ctx.lineWidth = highlight ? 2 : 1.2;
+  ctx.stroke();
+
+  // Subtle fill flash
+  if (highlight) {
+    ctx.beginPath();
+    roundRect(ctx, x, y, w, h, r);
+    ctx.fillStyle = col + Math.floor(pulse * 25).toString(16).padStart(2,'0');
+    ctx.fill();
+  }
+
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // Icon
+  drawIcon(n.icon, n.x, n.y - 10, col, highlight);
+
+  // Label
+  ctx.font = `bold 11px 'Orbitron', monospace`;
+  ctx.fillStyle = highlight ? '#ffffff' : '#aabbcc';
+  ctx.textAlign = 'center';
+  ctx.fillText(n.label, n.x, n.y + 16);
+
+  ctx.font = `9px 'Share Tech Mono', monospace`;
+  ctx.fillStyle = highlight ? col : '#445566';
+  ctx.fillText(n.sub, n.x, n.y + 30);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function drawIcon(type, x, y, col, hl) {
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col + (hl ? 'cc' : '66');
+  ctx.lineWidth = 1.5;
+
+  if (type === 'cw') {
+    // Eye-graph
+    ctx.beginPath();
+    ctx.arc(x, y - 4, 11, 0, Math.PI * 2);
+    ctx.fillStyle = col + '22';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y - 4, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x-8, y-2); ctx.lineTo(x-4, y-7); ctx.lineTo(x, y-4);
+    ctx.lineTo(x+4, y-8); ctx.lineTo(x+8, y-5);
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+  } else if (type === 'fn') {
+    // Lambda λ
+    ctx.font = `bold 20px 'Orbitron'`;
+    ctx.fillStyle = col + (hl ? 'ff' : 'aa');
+    ctx.textAlign = 'center';
+    ctx.fillText('λ', x, y + 1);
+  } else if (type === 's3') {
+    // Bucket
+    ctx.beginPath();
+    ctx.ellipse(x, y-8, 11, 4, 0, 0, Math.PI*2);
+    ctx.fillStyle = col + '33'; ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x-11, y-8); ctx.lineTo(x-11, y+4);
+    ctx.moveTo(x+11, y-8); ctx.lineTo(x+11, y+4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x, y+4, 11, 4, 0, 0, Math.PI*2);
+    ctx.fillStyle = col + '55'; ctx.fill(); ctx.stroke();
+  } else if (type === 'db') {
+    // Cylinders
+    for (let i = 0; i < 2; i++) {
+      const oy = i * 10;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 10 + oy, 10, 3.5, 0, 0, Math.PI*2);
+      ctx.fillStyle = col + '33'; ctx.fill(); ctx.stroke();
+      if (i === 0) {
+        ctx.beginPath();
+        ctx.moveTo(x-10, y-10); ctx.lineTo(x-10, y);
+        ctx.moveTo(x+10, y-10); ctx.lineTo(x+10, y);
+        ctx.stroke();
+      }
+    }
+  } else if (type === 'sns') {
+    // Bell
+    ctx.beginPath();
+    ctx.arc(x, y-5, 10, Math.PI, 0);
+    ctx.lineTo(x+10, y+2); ctx.lineTo(x-10, y+2);
+    ctx.closePath();
+    ctx.fillStyle = col + '33'; ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y+4, 3, 0, Math.PI*2);
+    ctx.stroke();
+  } else if (type === 'api') {
+    // Grid
+    ctx.beginPath();
+    ctx.rect(x-10, y-11, 20, 16);
+    ctx.fillStyle = col + '22'; ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x-10, y-5); ctx.lineTo(x+10, y-5);
+    ctx.moveTo(x-10, y+1); ctx.lineTo(x+10, y+1);
+    ctx.stroke();
+    ctx.font = `bold 6px monospace`;
+    ctx.fillStyle = col; ctx.textAlign = 'center';
+    ctx.fillText('API', x, y-7);
+  } else if (type === 'ec2') {
+    // Server rack
+    for (let i = 0; i < 2; i++) {
+      const ry = y - 10 + i * 9;
+      ctx.beginPath();
+      ctx.rect(x-10, ry, 20, 7);
+      ctx.fillStyle = col + '22'; ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x-6, ry+3.5, 2, 0, Math.PI*2);
+      ctx.fillStyle = col; ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// ─── Draw connection lines ────────────────────────────────────────────
+function drawConnection(conn, alpha) {
+  const from = nodes[conn.from];
+  const to   = nodes[conn.to];
+  const mx = (from.x + to.x)/2 + (to.y - from.y)*0.15;
+  const my = (from.y + to.y)/2 - Math.abs(to.x - from.x)*0.1;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y + 35);
+  ctx.quadraticCurveTo(mx, my, to.x, to.y - 35);
+  ctx.strokeStyle = conn.color + Math.floor(alpha * 80).toString(16).padStart(2,'0');
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 5]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Label
+  const lx = (from.x + to.x)/2 + (to.y-from.y)*0.1 + (from.x < to.x ? -10 : 10);
+  const ly = (from.y + to.y)/2 - Math.abs(to.x-from.x)*0.06;
+  ctx.font = `9px 'Share Tech Mono', monospace`;
+  ctx.fillStyle = conn.color + Math.floor(alpha * 200).toString(16).padStart(2,'0');
+  ctx.textAlign = 'center';
+  ctx.fillText(conn.label, lx, ly);
+  ctx.restore();
+}
+
+// ─── Background starfield ─────────────────────────────────────────────
+const stars = Array.from({length:120}, () => ({
+  x: Math.random()*W, y: Math.random()*H,
+  r: Math.random()*1.2, a: Math.random()
+}));
+
+function drawBg() {
+  ctx.fillStyle = '#030810';
+  ctx.fillRect(0,0,W,H);
+  stars.forEach(s => {
+    s.a += 0.003 * (Math.random()-0.5);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(100,160,255,${0.15 + Math.abs(s.a)*0.3})`;
+    ctx.fill();
+  });
+  // Subtle grid
+  ctx.strokeStyle = 'rgba(30,60,120,0.07)';
+  ctx.lineWidth = 0.5;
+  for (let x=0; x<W; x+=60) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0; y<H; y+=60) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+}
+
+// ─── Active node tracking ─────────────────────────────────────────────
+let activeNodes = new Set();
+let activeConns = new Set();
+let stepIndex   = 0;
+const stepOrder = [
+  { node:'cloudwatch', conn:null },
+  { node:'lambda_ai',  conn:0    },
+  { node:'s3',         conn:1    },
+  { node:'dynamo',     conn:2    },
+  { node:'sns',        conn:3    },
+  { node:'apigw',      conn:4    },
+  { node:'lambda_ex',  conn:5    },
+  { node:'ec2',        conn:6    },
+];
+
+let stepTimer = 0;
+const STEP_INTERVAL = 120; // frames
+let paused = false;
+
+function advanceStep() {
+  if (stepIndex < stepOrder.length) {
+    const step = stepOrder[stepIndex];
+    activeNodes.add(step.node);
+    if (step.conn !== null) activeConns.add(step.conn);
+    document.getElementById('status-text').textContent = flowMessages[stepIndex];
+    stepIndex++;
+  } else {
+    // Cycle after a pause
+    setTimeout(() => {
+      stepIndex = 0; activeNodes.clear(); activeConns.clear();
+      document.getElementById('status-text').textContent = 'Reinitializing flow...';
+    }, 2500);
+  }
+}
+
+// ─── Pulse clock ─────────────────────────────────────────────────────
+let tick = 0;
+
+function loop() {
+  if (!paused) {
+    tick++;
+    stepTimer++;
+    if (stepTimer >= STEP_INTERVAL) { stepTimer = 0; advanceStep(); }
+    particles.forEach(p => p.update());
+  }
+
+  drawBg();
+
+  // Draw all connections faint
+  connections.forEach((conn, i) => {
+    drawConnection(conn, activeConns.has(i) ? 1 : 0.25);
+  });
+
+  // Particles only on active connections
+  particles.forEach((p, i) => {
+    const ci = Math.floor(i / 4);
+    if (activeConns.has(ci)) p.draw(ctx);
+  });
+
+  // Draw nodes
+  const pulse = (Math.sin(tick * 0.05) + 1) / 2;
+  Object.entries(nodes).forEach(([key, n]) => {
+    drawNode(n, pulse, activeNodes.has(key));
+  });
+
+  requestAnimationFrame(loop);
+}
+
+// Boot
+setTimeout(advanceStep, 500);
+loop();
+
+// ─── Controls ────────────────────────────────────────────────────────
+window.togglePause = () => {
+  paused = !paused;
+  document.querySelector('.btn').textContent = paused ? '▶ RESUME' : '⏸ PAUSE';
+};
+window.resetAnim = () => {
+  stepIndex = 0; stepTimer = 0;
+  activeNodes.clear(); activeConns.clear();
+  particles.forEach(p => { p.t = -Math.random()*0.5; p.trail = []; p.active = false; });
+  document.getElementById('status-text').textContent = 'Reinitializing System...';
+};
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
